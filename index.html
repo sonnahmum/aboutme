@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人作品集工作台 | 飞书风格</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --feishu-blue: #3370ff;
+            /* 背景色：白蓝渐变 */
+            --feishu-bg: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
+            /* 侧边栏背景也统一为渐变 */
+            --sidebar-bg: linear-gradient(180deg, #f0f7ff 0%, #ffffff 100%);
+            --border-color: #dee0e3;
+            --text-main: #1f2329;
+            --text-secondary: #646a73;
+            --card-bg: #ffffff;
+            --hover-bg: rgba(31, 35, 41, 0.05);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --radius: 12px;
+            --popover-shadow: 0 8px 24px rgba(31, 35, 41, 0.12);
+            /* Apple Style Tokens */
+            --apple-glass: rgba(255, 255, 255, 0.7);
+            --apple-shadow: 0 8px 30px rgba(0,0,0,0.04);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+            background: var(--feishu-bg);
+            background-attachment: fixed;
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* --- 侧边栏及个人名片 --- */
+        #sidebar {
+            width: 220px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 12px 8px;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 12px; }
+        .avatar-trigger { width: 32px; height: 32px; background: linear-gradient(135deg, #3370ff, #4e88ff); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; cursor: pointer; font-size: 14px; transition: var(--transition); }
+        .search-bar { background: rgba(31, 35, 41, 0.08); border-radius: 6px; padding: 6px 10px; margin: 0 4px 16px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+        .nav-group { flex-grow: 1; overflow-y: auto; }
+        .nav-item { padding: 10px 12px; margin: 2px 0; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 12px; color: var(--text-main); font-size: 14px; font-weight: 500; }
+        .nav-item i { width: 18px; height: 18px; color: var(--text-secondary); }
+        .nav-item:hover { background-color: var(--hover-bg); }
+        .nav-item.active { background-color: #fff; box-shadow: 0 1px 4px rgba(31, 35, 41, 0.08); color: var(--feishu-blue); }
+        .nav-item.active i { color: var(--feishu-blue); }
+        .sidebar-divider { height: 1px; background: var(--border-color); margin: 12px 4px; }
+        .app-item { padding: 8px 12px; font-size: 13px; display: flex; align-items: center; gap: 10px; color: var(--text-secondary); cursor: pointer; border-radius: 6px; }
+        .app-item:hover { background: var(--hover-bg); }
+
+        #profile-popover {
+            position: absolute; left: 12px; top: 52px; width: 280px; background: #fff; border-radius: 12px; box-shadow: var(--popover-shadow); z-index: 2000; display: none; padding: 20px; border: 1px solid var(--border-color); animation: popIn 0.2s ease-out;
+        }
+        @keyframes popIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .popover-header { display: flex; gap: 16px; margin-bottom: 16px; }
+        .popover-avatar { width: 56px; height: 56px; background: linear-gradient(135deg, #3370ff, #4e88ff); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; color: white; flex-shrink: 0; }
+        .popover-user-info h3 { font-size: 17px; margin-bottom: 2px; }
+        .popover-user-info p { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+        .status-btn { border: 1px solid var(--border-color); color: var(--text-secondary); padding: 4px 10px; border-radius: 4px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; margin: 8px 0 16px; cursor: pointer; }
+        .signature-input { background: #f5f6f7; border: 1px solid transparent; width: 100%; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; outline: none; }
+        .popover-menu { border-top: 1px solid var(--border-color); padding-top: 8px; }
+        .menu-item { padding: 10px 8px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-radius: 6px; color: var(--text-main); }
+        .menu-item:hover { background: var(--hover-bg); color: var(--feishu-blue); }
+        .menu-detail { font-size: 12px; color: var(--feishu-blue); margin-left: auto; margin-right: 8px; }
+
+        /* --- 主容器布局 --- */
+        #main-container { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+        header { height: 56px; background: #fff; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; flex-shrink: 0; }
+        .breadcrumb { font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+        .breadcrumb span { color: var(--text-main); font-weight: 500; }
+        .toolbar-actions { display: flex; gap: 12px; }
+        button { padding: 6px 16px; border-radius: 6px; border: 1px solid var(--border-color); background: #fff; color: var(--text-main); font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        button.primary { background: var(--feishu-blue); color: #fff; border-color: var(--feishu-blue); }
+        #workspace { flex-grow: 1; overflow-y: auto; padding: 40px 24px; display: flex; justify-content: center; }
+        .content-width-limit { width: 100%; max-width: 900px; }
+
+        /* --- 板块通用标题 --- */
+        .section-title { font-size: 32px; font-weight: 700; color: #1d1d1f; margin-bottom: 32px; letter-spacing: -0.5px; }
+        .subsection-title { font-size: 20px; font-weight: 600; color: #1d1d1f; margin: 24px 0 16px; display: flex; align-items: center; gap: 10px; }
+
+        /* --- About ME --- */
+        .about-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 24px; }
+        .apple-glass-card { background: var(--apple-glass); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.3); border-radius: 24px; padding: 32px; box-shadow: var(--apple-shadow); transition: var(--transition); }
+        .apple-glass-card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,0,0,0.06); }
+        .intro-text { font-size: 18px; line-height: 1.8; color: #424245; }
+        .edu-item { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .edu-item:last-child { border-bottom: none; }
+        .edu-icon { width: 40px; height: 40px; border-radius: 10px; background: #f2f2f7; display: flex; align-items: center; justify-content: center; color: var(--feishu-blue); }
+        .edu-info h4 { font-size: 15px; font-weight: 600; }
+        .edu-info p { font-size: 13px; color: var(--text-secondary); }
+        .skills-container { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .skill-tag { padding: 8px 16px; background: #fff; border: 1px solid rgba(0,0,0,0.05); border-radius: 100px; font-size: 13px; font-weight: 500; color: #1d1d1f; box-shadow: 0 2px 8px rgba(0,0,0,0.02); transition: var(--transition); }
+        .skill-tag:hover { background: var(--feishu-blue); color: #fff; }
+
+        /* --- My Interest: 电影 & 摄影 --- */
+        .interest-outer-container {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .interest-bookshelf-wrapper { 
+            display: flex; 
+            gap: 40px; 
+            min-height: 400px;
+        }
+        .bookshelf-sidebar {
+            width: 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-right: 1px solid rgba(0,0,0,0.05);
+            padding-right: 20px;
+        }
+        .list-item {
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #424245;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .list-item:hover, .list-item.active {
+            background: #f5f5f7;
+            color: var(--feishu-blue);
+        }
+        .list-item i { opacity: 0; transition: opacity 0.2s; }
+        .list-item:hover i, .list-item.active i { opacity: 1; }
+
+        .bookshelf-display {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .display-poster-wrapper {
+            width: 240px;
+            height: 340px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            background: #f2f2f7;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+        .display-poster-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+        .display-poster-wrapper:hover { transform: scale(1.03) rotate(1deg); }
+        .poster-upload-overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.4); 
+            display: none; align-items: center; justify-content: center; 
+            color: #fff; font-size: 14px; cursor: pointer;
+        }
+        .is-editing .poster-upload-overlay { display: flex; }
+
+        .photo-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .photo-item { 
+            aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #f2f2f7; 
+            position: relative; cursor: zoom-in; transition: var(--transition); 
+        }
+        .photo-item:hover { filter: brightness(0.9); transform: scale(0.98); }
+        .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-add-btn { display: flex; align-items: center; justify-content: center; background: #fff; border: 2px dashed var(--border-color); color: var(--text-secondary); height: 100%; min-height: 180px;}
+
+        /* --- Projects --- */
+        .project-grid { display: grid; grid-template-columns: 1fr; gap: 32px; }
+        .apple-card { 
+            background: #fff; border: 1px solid rgba(0,0,0,0.06); border-radius: 24px; padding: 32px; 
+            box-shadow: var(--apple-shadow); display: flex; gap: 32px; overflow: hidden; transition: var(--transition); 
+            cursor: pointer; position: relative;
+        }
+        .apple-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.08); }
+        .project-info { flex-grow: 1; }
+        .stack-tag { font-size: 12px; font-weight: 700; color: var(--feishu-blue); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; display: block; }
+        .apple-card h3 { font-size: 24px; font-weight: 700; margin-bottom: 12px; color: #1d1d1f; }
+        .apple-card .desc { font-size: 16px; line-height: 1.6; color: #424245; }
+        .project-preview { 
+            width: 340px; height: 220px; border-radius: 16px; background: #f2f2f7; 
+            overflow: hidden; flex-shrink: 0; position: relative; 
+        }
+        .project-preview img, .project-preview video { width: 100%; height: 100%; object-fit: cover; }
+        
+        .upload-trigger { 
+            position: absolute; inset: 0; background: rgba(0,0,0,0.5); color: #fff; 
+            display: none; align-items: center; justify-content: center; flex-direction: column; gap: 8px; font-size: 13px; 
+        }
+        .is-editing .upload-trigger { display: flex; }
+
+        /* --- 编辑模式通用 --- */
+        .is-editing [data-path] { cursor: text; outline: 1px dashed var(--feishu-blue); outline-offset: 2px; }
+        .is-editing [data-path]:focus { outline: 2px solid var(--feishu-blue); background: rgba(51, 112, 255, 0.05); }
+        .is-editing .edit-only { display: block !important; }
+        .edit-only { display: none; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 3000; display: none; align-items: center; justify-content: center; }
+        .modal-content { width: 90%; height: 90%; background: #fff; border-radius: 12px; overflow: hidden; position: relative; }
+
+        /* Alert Box */
+        .custom-alert {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #ff4d4f; color: #fff; padding: 12px 24px; border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 9999; display: none;
+            font-size: 14px; align-items: center; gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="storage-alert" class="custom-alert">
+        <i data-lucide="alert-circle"></i>
+        <span id="alert-msg">存储空间已满！请尝试导出数据后清理。</span>
+        <button onclick="this.parentElement.style.display='none'" style="background:none; border:none; color:#fff; cursor:pointer; padding:0; margin-left:10px;"><i data-lucide="x" style="width:14px;"></i></button>
+    </div>
+
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <div class="avatar-trigger" id="avatar-trigger">S</div>
+            <i data-lucide="plus-circle" style="width:20px; height:20px; color:var(--text-secondary); cursor:pointer;"></i>
+        </div>
+        <div class="search-bar"><i data-lucide="search" style="width:14px;"></i><span>搜索 (Ctrl + K)</span></div>
+        <div class="nav-group">
+            <div class="nav-item" onclick="switchTab('about', this)"><i data-lucide="user"></i> About ME</div>
+            <div class="nav-item active" onclick="switchTab('projects', this)"><i data-lucide="layers"></i> Projects</div>
+            <div class="nav-item" onclick="switchTab('interests', this)"><i data-lucide="lightbulb"></i> My Interest</div>
+        </div>
+        <div class="sidebar-divider"></div>
+        <div class="app-item"><i data-lucide="box" style="width:16px; color:var(--feishu-blue)"></i> 工作台</div>
+        <div class="app-item"><i data-lucide="more-horizontal" style="width:16px;"></i> 更多</div>
+
+        <!-- 个人信息弹窗 -->
+        <div id="profile-popover" onclick="event.stopPropagation()">
+            <div class="popover-header">
+                <div class="popover-avatar">S</div>
+                <div class="popover-user-info">
+                    <h3 data-path="profile.name">ssunhuamin</h3>
+                    <p data-path="profile.role">飞书商业化-新媒体传播运营实习生</p>
+                </div>
+            </div>
+            <div class="status-btn"><i data-lucide="smile" style="width:14px;"></i> 设置状态</div>
+            <input type="text" class="signature-input" data-path="profile.bio" placeholder="输入你的个性签名..." value="">
+            <div class="popover-menu">
+                <div class="menu-item" onclick="toggleMenuDetail(this, 'ssunhuamin@foxmail.com')"><span>我的邮箱</span><span class="menu-detail"></span><i data-lucide="chevron-right" style="width:14px;"></i></div>
+                <div class="menu-item" onclick="toggleMenuDetail(this, '18660280962')"><span>联系方式</span><span class="menu-detail"></span><i data-lucide="chevron-right" style="width:14px;"></i></div>
+                <div style="height:1px; background:var(--border-color); margin:8px 0;"></div>
+                <div class="menu-item">设置</div>
+                <div class="menu-item" onclick="clearLocalData()">清空所有缓存 (慎重)</div>
+            </div>
+        </div>
+    </aside>
+
+    <div id="main-container">
+        <header>
+            <div class="breadcrumb">
+                <i data-lucide="sidebar" style="width:16px; height:16px; cursor:pointer; color:var(--text-secondary);"></i>
+                / <span id="current-title">Projects</span>
+            </div>
+            <div class="toolbar-actions">
+                <button onclick="toggleEditMode()" id="edit-btn"><i data-lucide="edit-3"></i> <span>进入编辑模式</span></button>
+                <button class="primary" id="save-btn" style="display:none;" onclick="exportData()"><i data-lucide="download"></i> 导出数据 (JSON)</button>
+            </div>
+        </header>
+        <main id="workspace">
+            <div class="content-width-limit" id="render-area"></div>
+        </main>
+    </div>
+
+    <div id="modal-overlay" class="modal-overlay">
+        <div style="position:absolute; top:20px; right:20px; cursor:pointer; color:#fff;" onclick="closeModal()"><i data-lucide="x"></i></div>
+        <div class="modal-content" id="modal-body"></div>
+    </div>
+
+    <script>
+        const DEFAULT_DATA = {
+            profile: { name: "ssunhuamin", role: "新媒体传播运营 @ 飞书", bio: "" },
+            about: {
+                intro: "你好，我是 ssunhuamin。目前在飞书负责新媒体传播运营，热衷于探索 AI 技术如何重塑内容生产工作流。我喜欢简洁、高效且具有美感的设计，并致力于将其应用于日常产品逻辑中。",
+                education: [
+                    { school: "某重点大学", degree: "新闻传播学 · 硕士", date: "2022 - 2025" },
+                    { school: "某重点大学", degree: "广告学 · 学士", date: "2018 - 2022" }
+                ],
+                skills: ["内容运营", "AI Prompt Engineering", "数据分析", "视频剪辑", "用户增长"]
+            },
+            interests: {
+                movies: [
+                    { title: "星际穿越", poster: "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2614988097.jpg" },
+                    { title: "奥本海默", poster: "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2894451515.jpg" },
+                    { title: "入殓师", poster: "https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2540702310.jpg" }
+                ],
+                photos: [
+                    { url: "https://images.unsplash.com/photo-1493246507139-91e8bef99c02?auto=format&fit=crop&w=400" },
+                    { url: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=400" }
+                ]
+            },
+            projects: [
+                { title: "AI 播报工作流", stack: "Python, GPT-4, D-ID", desc: "开发了一套从脚本生成到虚拟人播报的自动化短视频生产流程。支持多端一键分发。", media: { type: 'none', url: '' } }
+            ]
+        };
+
+        let APP_DATA = JSON.parse(localStorage.getItem('PORTFOLIO_DATA')) || DEFAULT_DATA;
+        let currentTab = 'projects';
+        let isEditMode = false;
+        let activeMovieIndex = 0;
+
+        window.onload = () => { renderAll(); initPopover(); };
+
+        // 核心：增加错误捕获逻辑
+        function saveData() {
+            try {
+                localStorage.setItem('PORTFOLIO_DATA', JSON.stringify(APP_DATA));
+            } catch (e) {
+                if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
+                    showError("存储配额不足！图片或视频过大。请点击导出按钮备份数据，并尝试清理一些旧照片。");
+                } else {
+                    console.error("保存失败:", e);
+                }
+            }
+        }
+
+        function showError(msg) {
+            const alertBox = document.getElementById('storage-alert');
+            document.getElementById('alert-msg').innerText = msg;
+            alertBox.style.display = 'flex';
+            setTimeout(() => { alertBox.style.display = 'none'; }, 8000);
+        }
+
+        function clearLocalData() {
+            if(confirm("确定要清空所有已保存的内容吗？这不可恢复。")) {
+                localStorage.removeItem('PORTFOLIO_DATA');
+                location.reload();
+            }
+        }
+
+        function initPopover() {
+            const trigger = document.getElementById('avatar-trigger'), popover = document.getElementById('profile-popover');
+            trigger.onclick = (e) => { e.stopPropagation(); popover.style.display = popover.style.display === 'block' ? 'none' : 'block'; };
+            document.onclick = () => popover.style.display = 'none';
+        }
+
+        function switchTab(tab, el) {
+            currentTab = tab;
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('current-title').innerText = el.innerText.trim();
+            renderAll();
+        }
+
+        function renderAll() {
+            const area = document.getElementById('render-area');
+            area.className = `content-width-limit ${isEditMode ? 'is-editing' : ''}`;
+            
+            if (currentTab === 'about') {
+                area.innerHTML = `
+                    <h2 class="section-title">About ME</h2>
+                    <div class="about-grid">
+                        <div class="apple-glass-card">
+                            <h3 class="subsection-title"><i data-lucide="smile"></i> 个人介绍</h3>
+                            <p class="intro-text" data-path="about.intro">${APP_DATA.about.intro}</p>
+                        </div>
+                        <div class="apple-glass-card">
+                            <h3 class="subsection-title"><i data-lucide="graduation-cap"></i> 教育背景</h3>
+                            <div id="edu-list">
+                                ${APP_DATA.about.education.map((e, i) => `
+                                    <div class="edu-item">
+                                        <div class="edu-icon"><i data-lucide="book"></i></div>
+                                        <div class="edu-info">
+                                            <h4 data-path="about.education.${i}.school">${e.school}</h4>
+                                            <p data-path="about.education.${i}.degree">${e.degree}</p>
+                                            <p style="font-size:11px; opacity:0.6;" data-path="about.education.${i}.date">${e.date}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="apple-glass-card">
+                        <h3 class="subsection-title"><i data-lucide="cpu"></i> 核心技能</h3>
+                        <div class="skills-container">
+                            ${APP_DATA.about.skills.map((s, i) => `<div class="skill-tag" data-path="about.skills.${i}">${s}</div>`).join('')}
+                            <button class="edit-only skill-tag" onclick="addSkill()">+ 添加技能</button>
+                        </div>
+                    </div>
+                `;
+            } else if (currentTab === 'interests') {
+                const currentMovie = APP_DATA.interests.movies[activeMovieIndex] || { title: '未选择', poster: '' };
+                area.innerHTML = `
+                    <h2 class="section-title">My Interest</h2>
+                    <div class="interest-outer-container">
+                        <div class="apple-glass-card">
+                            <h3 class="subsection-title"><i data-lucide="film"></i> 电影</h3>
+                            <div class="interest-bookshelf-wrapper">
+                                <div class="bookshelf-sidebar">
+                                    ${APP_DATA.interests.movies.map((m, i) => `
+                                        <div class="list-item ${i === activeMovieIndex ? 'active' : ''}" onmouseover="hoverItem('movie', ${i})" onclick="hoverItem('movie', ${i})">
+                                            <span data-path="interests.movies.${i}.title">${m.title}</span>
+                                            <i data-lucide="chevron-right" style="width:16px;"></i>
+                                        </div>
+                                    `).join('')}
+                                    <button class="edit-only list-item" style="margin-top:10px; border:1px dashed var(--border-color);" onclick="addItem('movie')">+ 添加影片</button>
+                                </div>
+                                <div class="bookshelf-display">
+                                    <div class="display-poster-wrapper" id="movie-display">
+                                        <img src="${currentMovie.poster}" id="movie-img">
+                                        <div class="poster-upload-overlay" onclick="triggerImageUpload('movie', activeMovieIndex)">
+                                            <i data-lucide="upload-cloud"></i> &nbsp; 更换海报
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="apple-glass-card">
+                            <h3 class="subsection-title"><i data-lucide="camera"></i> 摄影</h3>
+                            <div class="photo-gallery">
+                                ${APP_DATA.interests.photos.map((p, i) => `
+                                    <div class="photo-item" onclick="openMedia('${p.url}', 'img')">
+                                        <img src="${p.url}">
+                                        <button class="edit-only" style="position:absolute; top:5px; right:5px; padding:2px; border-radius:50%; background:rgba(255,0,0,0.7); color:#fff; border:none; width:20px; height:20px;" onclick="event.stopPropagation(); deletePhoto(${i})">×</button>
+                                    </div>
+                                `).join('')}
+                                <div class="photo-item photo-add-btn" onclick="triggerImageUpload('photo')"><i data-lucide="plus"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (currentTab === 'projects') {
+                area.innerHTML = `
+                    <h2 class="section-title">Projects</h2>
+                    <div class="project-grid">
+                        ${APP_DATA.projects.map((p, i) => `
+                            <div class="apple-card" onclick="handleProjectAction(${i}, event)" onmouseleave="handleProjectLeave(${i})">
+                                <div class="project-info">
+                                    <span class="stack-tag" data-path="projects.${i}.stack">${p.stack}</span>
+                                    <h3 data-path="projects.${i}.title">${p.title}</h3>
+                                    <p class="desc" data-path="projects.${i}.desc">${p.desc}</p>
+                                    <button class="edit-only" style="margin-top:20px; color:red; border:none; background:none; cursor:pointer;" onclick="event.stopPropagation(); deleteProject(${i})">删除项目</button>
+                                </div>
+                                <div class="project-preview">
+                                    ${p.media.type === 'video' ? 
+                                      `<video id="project-video-${i}" src="${p.media.url}" loop></video>` : 
+                                      (p.media.url ? `<img src="${p.media.url}">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#ccc;"><i data-lucide="image"></i></div>`)}
+                                    <div class="upload-trigger" onclick="event.stopPropagation(); triggerProjectMedia(${i})">
+                                        <i data-lucide="upload-cloud"></i>上传封面/视频
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                        <button class="edit-only apple-card" style="justify-content:center; align-items:center; border:2px dashed var(--border-color); background:transparent;" onclick="addProject()">
+                            <i data-lucide="plus-circle" style="width:32px;height:32px;color:var(--text-secondary)"></i>
+                            <span style="font-size:18px;font-weight:600;color:var(--text-secondary)">添加新项目</span>
+                        </button>
+                    </div>
+                `;
+            }
+
+            if(isEditMode) applyEditListeners();
+            lucide.createIcons();
+        }
+
+        function handleProjectAction(idx, event) {
+            if (isEditMode) return;
+            const project = APP_DATA.projects[idx];
+            if (project.media.type === 'video') {
+                const video = document.getElementById(`project-video-${idx}`);
+                if (video) { video.paused ? video.play().catch(e => openProject(idx)) : openProject(idx); }
+            } else { openProject(idx); }
+        }
+
+        function handleProjectLeave(idx) {
+            const video = document.getElementById(`project-video-${idx}`);
+            if (video && !video.paused) video.pause();
+        }
+
+        function hoverItem(type, index) {
+            if (type === 'movie') {
+                if (activeMovieIndex === index) return;
+                activeMovieIndex = index;
+                document.querySelectorAll('.bookshelf-sidebar .list-item').forEach((el, i) => el.classList.toggle('active', i === index));
+                document.getElementById('movie-img').src = APP_DATA.interests.movies[index].poster;
+            }
+        }
+
+        function triggerImageUpload(type, index) {
+            const input = document.createElement('input');
+            input.type = 'file'; input.accept = 'image/*';
+            input.onchange = (e) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    if (type === 'movie') APP_DATA.interests.movies[index].poster = ev.target.result;
+                    else if (type === 'photo') APP_DATA.interests.photos.push({ url: ev.target.result });
+                    saveData();
+                    renderAll();
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            };
+            input.click();
+        }
+
+        function triggerProjectMedia(idx) {
+            const input = document.createElement('input');
+            input.type = 'file'; input.accept = 'image/*,video/*';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    APP_DATA.projects[idx].media = { type: file.type.startsWith('video') ? 'video' : 'image', url: ev.target.result };
+                    saveData();
+                    renderAll();
+                };
+                reader.readAsDataURL(file);
+            };
+            input.click();
+        }
+
+        function addItem(type) {
+            if(type === 'movie') APP_DATA.interests.movies.push({title:"新影片", poster:"https://via.placeholder.com/240x340"});
+            saveData();
+            renderAll();
+        }
+
+        function addProject() {
+            APP_DATA.projects.push({ title: "新项目名称", stack: "技术栈", desc: "点击修改...", media: { type: 'none', url: '' } });
+            saveData();
+            renderAll();
+        }
+        function deleteProject(idx) { APP_DATA.projects.splice(idx, 1); saveData(); renderAll(); }
+        function openProject(idx) { openMedia(APP_DATA.projects[idx].media.url, APP_DATA.projects[idx].media.type); }
+
+        function applyEditListeners() {
+            document.querySelectorAll('[data-path]').forEach(el => {
+                el.contentEditable = isEditMode ? "true" : "false";
+                el.onblur = () => {
+                    const path = el.dataset.path.split('.');
+                    let curr = APP_DATA;
+                    for(let i=0; i<path.length-1; i++) curr = curr[path[i]];
+                    curr[path[path.length-1]] = (el.tagName === 'INPUT') ? el.value : el.innerText;
+                    saveData();
+                };
+                if (el.tagName === 'INPUT') el.oninput = el.onblur;
+            });
+        }
+
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            document.getElementById('edit-btn').classList.toggle('primary', isEditMode);
+            document.getElementById('edit-btn').querySelector('span').innerText = isEditMode ? "退出编辑" : "编辑模式";
+            document.getElementById('save-btn').style.display = isEditMode ? 'flex' : 'none';
+            renderAll();
+        }
+
+        function openMedia(url, type) {
+            if(!url) return;
+            const modal = document.getElementById('modal-overlay');
+            const body = document.getElementById('modal-body');
+            modal.style.display = 'flex';
+            body.innerHTML = `<div style="width:100%;height:100%;display:flex;justify-content:center;align-items:center;background:#000;padding:40px;">
+                ${type === 'video' ? `<video src="${url}" controls autoplay style="max-width:100%;max-height:100%;border-radius:12px;"></video>` : 
+                `<img src="${url}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;">`}
+            </div>`;
+        }
+        function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; document.getElementById('modal-body').innerHTML='';}
+        function toggleMenuDetail(el, text) { const d = el.querySelector('.menu-detail'); d.innerText = d.innerText === text ? '' : text; }
+        function addSkill() { APP_DATA.about.skills.push("新技能"); saveData(); renderAll(); }
+        function deletePhoto(idx) { APP_DATA.interests.photos.splice(idx, 1); saveData(); renderAll(); }
+        
+        function exportData() { 
+            const dataStr = JSON.stringify(APP_DATA, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `portfolio_data_${new Date().getTime()}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
